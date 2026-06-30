@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Research Paper Writing — Interactive Deck</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { overflow: hidden; height: 100%; }
+        body { font-family: 'Inter', sans-serif; background: #09090b; color: #ffffff; }
+
+        ::selection { background-color: rgb(6, 78, 59); color: white; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #09090b; }
+        ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+
+        /* Slide System */
+        .slide { 
+            position: absolute; inset: 0; 
+            display: flex; flex-direction: column; 
+            justify-content: center; align-items: center;
+            opacity: 0; transform: translateX(60px) scale(0.97);
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none; padding: 2rem;
+        }
+        .slide.active { 
+            opacity: 1; transform: translateX(0) scale(1); 
+            pointer-events: all; z-index: 10; 
+        }
+        .slide.prev { 
+            opacity: 0; transform: translateX(-60px) scale(0.97); 
+        }
+
+        /* Stagger animations for children */
+        .slide.active .stagger { 
+            opacity: 0; transform: translateY(20px); 
+            animation: staggerIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; 
+        }
+        .slide.active .stagger:nth-child(1) { animation-delay: 0.1s; }
+        .slide.active .stagger:nth-child(2) { animation-delay: 0.2s; }
+        .slide.active .stagger:nth-child(3) { animation-delay: 0.3s; }
+        .slide.active .stagger:nth-child(4) { animation-delay: 0.4s; }
+        .slide.active .stagger:nth-child(5) { animation-delay: 0.5s; }
+        .slide.active .stagger:nth-child(6) { animation-delay: 0.6s; }
+        .slide.active .stagger:nth-child(7) { animation-delay: 0.7s; }
+        .slide.active .stagger:nth-child(8) { animation-delay: 0.8s; }
+        .slide.active .stagger:nth-child(9) { animation-delay: 0.9s; }
+        .slide.active .stagger:nth-child(10) { animation-delay: 1.0s; }
+
+        @keyframes staggerIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 8px rgba(16, 185, 129, 0.3); }
+            50% { box-shadow: 0 0 20px rgba(16, 185, 129, 0.6); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        @keyframes typewriter {
+            from { width: 0; }
+            to { width: 100%; }
+        }
+
+        @keyframes blink {
+            0%, 100% { border-color: #10b981; }
+            50% { border-color: transparent; }
+        }
+
+        .glow-dot { animation: pulse-glow 2s infinite; }
+        .float-anim { animation: float 3s ease-in-out infinite; }
+
+        /* Progress bar */
+        .progress-fill { 
+            transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1); 
+        }
+
+        /* Glass card */
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-hover:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        /* Interactive elements */
+        .accordion-content {
+            max-height: 0; overflow: hidden;
+            transition: max-height 0.4s cubic-bezier(0.16, 1, 0.3, 1), padding 0.3s;
+        }
+        .accordion-content.open { max-height: 500px; }
+
+        .tab-btn.active { 
+            background: rgba(16, 185, 129, 0.15); 
+            color: #34d399; 
+            border-color: rgba(16, 185, 129, 0.4); 
+        }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* Checklist */
+        .check-item input:checked + span { 
+            text-decoration: line-through; color: #52525b; 
+        }
+        .check-item input:checked ~ .check-box {
+            background: #10b981; border-color: #10b981;
+        }
+        .check-box {
+            transition: all 0.2s;
+        }
+
+        /* Quiz */
+        .quiz-option {
+            cursor: pointer; transition: all 0.2s;
+        }
+        .quiz-option:hover { 
+            background: rgba(255, 255, 255, 0.06); 
+            border-color: rgba(255, 255, 255, 0.2); 
+        }
+        .quiz-option.correct { 
+            background: rgba(16, 185, 129, 0.15); 
+            border-color: #10b981; color: #34d399; 
+        }
+        .quiz-option.wrong { 
+            background: rgba(239, 68, 68, 0.15); 
+            border-color: #ef4444; color: #f87171; 
+        }
+        .quiz-option.disabled { pointer-events: none; }
+
+        /* Minimap */
+        .minimap { 
+            position: fixed; right: 1rem; top: 50%; 
+            transform: translateY(-50%); z-index: 50;
+            display: flex; flex-direction: column; gap: 4px;
+        }
+        .minimap-dot { 
+            width: 8px; height: 8px; border-radius: 50%; 
+            background: #27272a; cursor: pointer;
+            transition: all 0.3s;
+        }
+        .minimap-dot.active { 
+            background: #10b981; transform: scale(1.4); 
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+        }
+        .minimap-dot:hover { background: #3f3f46; transform: scale(1.2); }
+
+        /* Toast */
+        .toast {
+            position: fixed; bottom: 5rem; left: 50%; transform: translateX(-50%) translateY(20px);
+            opacity: 0; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 100;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* Overview mode */
+        .overview-mode .slide {
+            position: relative; 
+            width: 220px; min-width: 220px; height: 140px;
+            border-radius: 8px; overflow: hidden;
+            border: 2px solid #27272a;
+            cursor: pointer; flex-shrink: 0;
+            opacity: 1; transform: none; pointer-events: all;
+            transition: all 0.3s;
+        }
+        .overview-mode .slide.active { border-color: #10b981; box-shadow: 0 0 20px rgba(16,185,129,0.3); }
+        .overview-mode .slide:hover { border-color: #52525b; transform: scale(1.05); }
+        .overview-mode .slide .slide-inner { transform: scale(0.25); transform-origin: top left; width: 400%; height: 400%; }
+        .overview-mode #slides-container {
+            flex-direction: row !important; flex-wrap: wrap; justify-content: center; gap: 1rem;
+            padding: 2rem; overflow-y: auto; position: relative;
+        }
+
+        /* Print */
+        @media print {
+            .slide { position: relative; opacity: 1 !important; transform: none !important; 
+                     pointer-events: all !important; page-break-after: always; }
+            #nav-bar, .minimap, #controls { display: none !important; }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .minimap { display: none; }
+            .slide { padding: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Background Gradient -->
+<div class="fixed inset-0 pointer-events-none" style="background: radial-gradient(ellipse at top, rgba(6, 78, 59, 0.15), #09090b 70%);"></div>
+<div class="fixed inset-0 pointer-events-none" style="background: radial-gradient(ellipse at bottom right, rgba(30, 58, 138, 0.1), transparent 60%);"></div>
+
+<!-- Progress Bar -->
+<div class="fixed top-0 left-0 right-0 z-50 h-0.5 bg-zinc-900">
+    <div id="progress-bar" class="progress-fill h-full bg-emerald-500" style="width: 0%"></div>
+</div>
+
+<!-- Nav Bar -->
+<nav id="nav-bar" class="fixed top-0.5 left-0 right-0 z-40 flex items-center justify-between px-4 md:px-6 py-3">
+    <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded bg-zinc-800 flex items-center justify-center">
+            <i data-lucide="file-text" class="w-4 h-4 text-emerald-500"></i>
+        </div>
+        <span class="text-xs font-medium text-zinc-400 hidden sm:block">Research Paper Writing</span>
+    </div>
+    <div class="flex items-center gap-2">
+        <button onclick="toggleOverview()" class="p-2 rounded-md hover:bg-zinc-800/60 text-zinc-500 hover:text-zinc-300 transition-colors" title="Overview (O)">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+        </button>
+        <button onclick="toggleFullscreen()" class="p-2 rounded-md hover:bg-zinc-800/60 text-zinc-500 hover:text-zinc-300 transition-colors" title="Fullscreen (F)">
+            <i data-lucide="maximize-2" class="w-4 h-4"></i>
+        </button>
+        <button onclick="window.print()" class="p-2 rounded-md hover:bg-zinc-800/60 text-zinc-500 hover:text-zinc-300 transition-colors" title="Print (P)">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+        </button>
+    </div>
+</nav>
+
+<!-- Slide Counter -->
+<div class="fixed bottom-20 left-1/2 -translate-x-1/2 z-40">
+    <span id="slide-counter" class="text-xs text-zinc-600 font-mono">01 / 15</span>
+</div>
+
+<!-- Minimap -->
+<div class="minimap" id="minimap"></div>
+
+<!-- Slides Container -->
+<div id="slides-container" class="relative w-full h-full">
+
+    <!-- ==================== SLIDE 1: Title ==================== -->
+    <div class="slide active" data-title="Title">
+        <div class="slide-inner text-center max-w-4xl mx-auto">
+            <div class="stagger mb-6">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 glow-dot"></span>
+                    Interactive Deck v2.0
+                </span>
+            </div>
+            <h1 class="stagger text-4xl md:text-6xl lg:text-7xl font-medium tracking-tighter leading-tight mb-6">
+                Research Paper<br>
+                <span class="text-emerald-400">Writing</span> Guide
+            </h1>
+            <p class="stagger text-zinc-400 text-lg md:text-xl max-w-2xl mx-auto mb-10 leading-relaxed">
+                A comprehensive walkthrough — from selecting your topic to publishing your work.
+            </p>
+            <div class="stagger flex flex-wrap items-center justify-center gap-4">
+                <button onclick="goToSlide(1)" class="group inline-flex items-center gap-2 px-6 py-3 bg-white text-zinc-900 rounded-lg text-sm font-medium hover:bg-zinc-200 transition-all">
+                    Get Started
+                    <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+                </button>
+                <button onclick="toggleOverview()" class="inline-flex items-center gap-2 px-6 py-3 border border-zinc-700 text-zinc-300 rounded-lg text-sm font-medium hover:bg-zinc-800/60 hover:border-zinc-600 transition-all">
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                    Overview
+                </button>
+            </div>
+            <div class="stagger mt-12 flex items-center justify-center gap-6 text-xs text-zinc-600">
+                <span class="flex items-center gap-1.5"><i data-lucide="keyboard" class="w-3 h-3"></i> Arrow keys to navigate</span>
+                <span class="flex items-center gap-1.5"><i data-lucide="mouse-pointer-click" class="w-3 h-3"></i> Click to interact</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 2: Agenda ==================== -->
+    <div class="slide" data-title="Agenda">
+        <div class="slide-inner w-full max-w-4xl mx-auto">
+            <div class="stagger mb-2">
+                <span class="text-xs font-medium uppercase tracking-widest text-emerald-500">Overview</span>
+            </div>
+            <h2 class="stagger text-3xl font-medium tracking-tight mb-8">What We'll Cover</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="stagger glass glass-hover rounded-xl p-4 flex items-start gap-3 cursor-pointer" onclick="goToSlide(2)">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center flex-shrink-0 mt-0.5"><span class="text-emerald-400 text-sm font-semibold">01</span></div>
+                    <div><p class="text-sm font-medium text-zinc-200">Why Research Papers Matter</p><p class="text-xs text-zinc-500 mt-1">Understanding their role in academia</p></div>
+                </div>
+                <div class="stagger glass glass-hover rounded-xl p-4 flex items-start gap-3 cursor-pointer" onclick="goToSlide(3)">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center flex-shrink-0 mt-0.5"><span class="text-emerald-400 text-sm font-semibold">02</span></div>
+                    <div><p class="text-sm font-medium text-zinc-200">Paper Structure</p><p class="text-xs text-zinc-500 mt-1">IMRAD and beyond</p></div>
+                </div>
+                <div class="stagger glass glass-hover rounded-xl p-4 flex items-start gap-3 cursor-pointer" onclick="goToSlide(4)">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center flex-shrink-0 mt-0.5"><span class="text-emerald-400 text-sm font-semibold">03</span></div>
+                    <div><p class="text-sm font-medium text-zinc-200">Finding & Evaluating Sources</p><p class="text-xs text-zinc-500 mt-1">Literature search strategies</p></div>
+                </div>
+                <div class="stagger glass glass-hover rounded-xl p-4 flex items-start gap-3 cursor-pointer" onclick="goToSlide(5)">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center flex-shrink-0 mt-0.5"><span class="text-emerald-400 text-sm font-semibold">04</span></div>
+                    <div><p class="text-sm font-medium text-zinc-200">Writing Each Section</p><p class="text-xs text-zinc-500 mt-1">Deep dive into each component</p></div>
+                </div>
+                <div class="stagger glass glass-hover rounded-xl p-4 flex items-start gap-3 cursor-pointer" onclick="goToSlide(8)">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center flex-shrink-0 mt-0.5"><span class="text-emerald-400 text-sm font-semibold">05</span></div>
+                    <div><p class="text-sm font-medium text-zinc-200">Citations & References</p><p class="text-xs text-zinc-500 mt-1">APA, MLA, Chicago & more</p></div>
+                </div>
+                <div class="stagger glass glass-hover rounded-xl p-4 flex items-start gap-3 cursor-pointer" onclick="goToSlide(10)">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center flex-shrink-0 mt-0.5"><span class="text-emerald-400 text-sm font-semibold">06</span></div>
+                    <div><p class="text-sm font-medium text-zinc-200">Tools & Resources</p><p class="text-xs text-zinc-500 mt-1">Software to boost productivity</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 3: Why Research Papers ==================== -->
+    <div class="slide" data-title="Why It Matters">
+        <div class="slide-inner w-full max-w-4xl mx-auto">
+            <span class="stagger text-xs font-medium uppercase tracking-widest text-emerald-500">Foundation</span>
+            <h2 class="stagger text-3xl font-medium tracking-tight mb-8 mt-2">Why Research Papers Matter</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="stagger glass rounded-xl p-6 text-center group hover:bg-white/[0.06] transition-colors">
+                    <div class="w-12 h-12 rounded-xl bg-blue-400/10 flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                        <i data-lucide="lightbulb" class="w-6 h-6 text-blue-400"></i>
+                    </div>
+                    <h3 class="text-sm font-medium mb-2">Advance Knowledge</h3>
+                    <p class="text-xs text-zinc-500 leading-relaxed">Push the boundary of what humanity understands about the world.</p>
+                </div>
+                <div class="stagger glass rounded-xl p-6 text-center group hover:bg-white/[0.06] transition-colors">
+                    <div class="w-12 h-12 rounded-xl bg-purple-400/10 flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                        <i data-lucide="users" class="w-6 h-6 text-purple-400"></i>
+                    </div>
+                    <h3 class="text-sm font-medium mb-2">Build Credibility</h3>
+                    <p class="text-xs text-zinc-500 leading-relaxed">Establish yourself as an expert in your field through published work.</p>
+                </div>
+                <div class="stagger glass rounded-xl p-6 text-center group hover:bg-white/[0.06] transition-colors">
+                    <div class="w-12 h-12 rounded-xl bg-orange-400/10 flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                        <i data-lucide="git-branch" class="w-6 h-6 text-orange-400"></i>
+                    </div>
+                    <h3 class="text-sm font-medium mb-2">Enable Collaboration</h3>
+                    <p class="text-xs text-zinc-500 leading-relaxed">Create a foundation others can build upon and reference.</p>
+                </div>
+            </div>
+            <div class="stagger mt-8 glass rounded-xl p-5 flex items-start gap-4">
+                <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
+                    <i data-lucide="quote" class="w-4 h-4 text-emerald-400"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-zinc-300 italic leading-relaxed">"The important thing in science is not so much to obtain new facts as to discover new ways of thinking about them."</p>
+                    <p class="text-xs text-zinc-600 mt-2">— Sir William Lawrence Bragg</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 4: Paper Structure ==================== -->
+    <div class="slide" data-title="Structure">
+        <div class="slide-inner w-full max-w-4xl mx-auto">
+            <span class="stagger text-xs font-medium uppercase tracking-widest text-emerald-500">Anatomy</span>
+            <h2 class="stagger text-3xl font-medium tracking-tight mb-8 mt-2">Structure of a Research Paper</h2>
+            <div class="stagger flex flex-col md:flex-row gap-4 items-stretch">
+                <!-- Left: Visual structure -->
+                <div class="flex-1 glass rounded-xl p-5">
+                    <div class="space-y-2">
+                        <div class="flex items-center gap-3 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                            <span class="w-6 h-6 rounded bg-emerald-500 text-xs font-bold flex items-center justify-center text-white">T</span>
+                            <span class="text-sm font-medium text-emerald-400">Title & Abstract</span>
+                            <span class="text-xs text-zinc-600 ml-auto">~250 words</span>
+                        </div>
+                        <div class="flex justify-center"><div class="w-px h-3 bg-zinc-800"></div></div>
+                        <div class="flex items-center gap-3 p-2.5 rounded-lg hover:bg-zinc-800/40 transition-colors cursor-pointer" onclick="goToSlide(5)">
+                            <span class="w-6 h-6 rounded bg-zinc-800 text-xs font-bold flex items-center justify-center text-zinc-400">I</span>
+                            <span class="text-sm font-medium text-zinc-300">Introduction</span>
+                            <span class="text-xs text-zinc-600 ml-auto">10-15%</span>
+                        </div>
+                        <div class="flex justify-center"><div class="w-px h-3 bg-zinc-800"></div></div>
+                        <div class="flex items-center gap-3 p-2.5 rounded-lg hover:bg-zinc-800/40 transition-colors cursor-pointer" onclick="goToSlide(4)">
+                            <span class="w-6 h-6 rounded bg-zinc-800 text-xs font-bold flex items-center justify-center text-zinc-400">L</span>
+                            <span class="text-sm font-medium text-zinc-300">Literature Review</span>
+                            <span class="text-xs text-zinc-600 ml-auto">15-20%</span>
+                        </div>
+                        <div class="flex justify-center"><div class="w-px h-3 bg-zinc-800"></div></div>
+                        <div class="flex items-center gap-3 p-2.5 rounded-lg hover:bg-zinc-800/40 transition-colors cursor-pointer" onclick="goToSlide(6)">
+                            <span class="w-6 h-6 rounded bg-zinc-800 text-xs font-bold flex items-center justify-center text-zinc-400">M</span>
+                            <span class="text-sm font-medium text-zinc-300">Methodology</span>
+                            <span class="text-xs text-zinc-600 ml-auto">15-25%</span>
+                        </div>
+                        <div class="flex justify-center"><div class="w-px h-3 bg-zinc-800"></div></div>
+                        <div class="flex items-center gap-3 p-2.5 rounded-lg hover:bg-zinc-800/40 transition-colors cursor-pointer" onclick="goToSlide(7)">
+                            <span class="w-6 h-6 rounded bg-zinc-800 text-xs font-bold flex items-center justify-center text-zinc-400">R</span>
+                            <span class="text-sm font-medium text-zinc-300">Results</span>
+                            <span class="text-xs text-zinc-600 ml-auto">15-20%</span>
+                        </div>
+                        <div class="flex justify-center"><div class="w-px h-3 bg-zinc-800"></div></div>
+                        <div class="flex items-center gap-3 p-2.5 rounded-lg hover:bg-zinc-800/40 transition-colors cursor-pointer" onclick="goToSlide(7)">
+                            <span class="w-6 h-6 rounded bg-zinc-800 text-xs font-bold flex items-center justify-center text-zinc-400">D</span>
+                            <span class="text-sm font-medium text-zinc-300">Discussion & Conclusion</span>
+                            <span class="text-xs text-zinc-600 ml-auto">15-20%</span>
+                        </div>
+                        <div class="flex justify-center"><div class="w-px h-3 bg-zinc-800"></div></div>
+                        <div class="flex items-center gap-3 p-2.5 rounded-lg hover:bg-zinc-800/40 transition-colors cursor-pointer" onclick="goToSlide(8)">
+                            <span class="w-6 h-6 rounded bg-zinc-800 text-xs font-bold flex items-center justify-center text-zinc-400">R</span>
+                            <span class="text-sm font-medium text-zinc-300">References</span>
+                            <span class="text-xs text-zinc-600 ml-auto">Variable</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Right: IMRAD explanation -->
+                <div class="md:w-72 glass rounded-xl p-5">
+                    <h3 class="text-sm font-medium mb-3 flex items-center gap-2">
+                        <i data-lucide="info" class="w-4 h-4 text-emerald-400"></i> IMRAD Model
+                    </h3>
+                    <p class="text-xs text-zinc-500 leading-relaxed mb-4">Most journals use the <span class="text-zinc-300 font-medium">IMRAD</span> structure, a standard developed in the 20th century for empirical research.</p>
+                    <div class="space-y-2 text-xs">
+                        <div class="flex items-center gap-2 text-zinc-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> <strong>I</strong>ntroduction — What & Why</div>
+                        <div class="flex items-center gap-2 text-zinc-400"><span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span> <strong>M</strong>ethods — How</div>
+                        <div class="flex items-center gap-2 text-zinc-400"><span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span> <strong>R</strong>esults — What you found</div>
+                        <div class="flex items-center gap-2 text-zinc-400"><span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span> <strong>A</strong>nd <strong>D</strong>iscussion — What it means</div>
+                    </div>
+                    <div class="mt-4 p-3 rounded-lg bg-zinc-800/40 border border-zinc-700/50">
+                        <p class="text-xs text-zinc-500">💡 Some fields (humanities, theoretical CS) may use different structures.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 5: Finding Sources ==================== -->
+    <div class="slide" data-title="Sources">
+        <div class="slide-inner w-full max-w-4xl mx-auto">
+            <span class="stagger text-xs font-medium uppercase tracking-widest text-emerald-500">Research</span>
+            <h2 class="stagger text-3xl font-medium tracking-tight mb-6 mt-2">Finding & Evaluating Sources</h2>
+            
+            <!-- Tabs -->
+            <div class="stagger flex gap-2 mb-5 flex-wrap">
+                <button class="tab-btn active text-xs px-3 py-1.5 rounded-lg border border-zinc-800 text-zinc-400 transition-all" onclick="switchTab(this, 'tab-search')">Search Strategies</button>
+                <button class="tab-btn text-xs px-3 py-1.5 rounded-lg border border-zinc-800 text-zinc-400 transition-all" onclick="switchTab(this, 'tab-evaluate')">Evaluation Criteria</button>
+                <button class="tab-btn text-xs px-3 py-1.5 rounded-lg border border-zinc-800 text-zinc-400 transition-all" onclick="switchTab(this, 'tab-databases')">Databases</button>
+            </div>
+
+            <div id="tab-search" class="tab-panel active">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="glass rounded-xl p-4">
+                        <div class="flex items-center gap-2 mb-2"><i data-lucide="search" class="w-4 h-4 text-emerald-400"></i><h4 class="text-sm font-medium">Boolean Operators</h4></div>
+                        <p class="text-xs text-zinc-500 mb-2">Combine keywords for precise results:</p>
+                        <code class="text-xs text-emerald-400 bg-zinc-900 px-2 py-1 rounded block">("machine learning" OR "deep learning") AND "healthcare" NOT "blockchain"</code>
+                    </div>
+                    <div class="glass rounded-xl p-4">
+                        <div class="flex items-center gap-2 mb-2"><i data-lucide="snowflake" class="w-4 h-4 text-blue-400"></i><h4 class="text-sm font-medium">Snowballing</h4></div>
+                        <p class="text-xs text-zinc-500 mb-2">Follow citation chains forward and backward from key papers.</p>
+                        <div class="flex items-center gap-1 text-xs text-zinc-600"><i data-lucide="arrow-left" class="w-3 h-3"></i> Backward citations &nbsp;|&nbsp; Forward citations <i data-lucide="arrow-right" class="w-3 h-3"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-evaluate" class="tab-panel">
+                <div class="glass rounded-xl p-5">
+                    <h4 class="text-sm font-medium mb-3 flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i> CRAAP Test</h4>
+                    <div class="grid grid-cols-2 md:grid-cols-5 gap-2 text-center">
+                        <div class="p-3 rounded-lg bg-zinc-800/40"><p class="text-lg font-bold text-emerald-400">C</p><p class="text-xs text-zinc-500 mt-1">Currency</p></div>
+                        <div class="p-3 rounded-lg bg-zinc-800/40"><p class="text-lg font-bold text-blue-400">R</p><p class="text-xs text-zinc-500 mt-1">Relevance</p></div>
+                        <div class="p-3 rounded-lg bg-zinc-800/40"><p class="text-lg font-bold text-purple-400">A</p><p class="text-xs text-zinc-500 mt-1">Authority</p></div>
+                        <div class="p-3 rounded-lg bg-zinc-800/40"><p class="text-lg font-bold text-orange-400">A</p><p class="text-xs text-zinc-500 mt-1">Accuracy</p></div>
+                        <div class="p-3 rounded-lg bg-zinc-800/40"><p class="text-lg font-bold text-red-400">P</p><p class="text-xs text-zinc-500 mt-1">Purpose</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-databases" class="tab-panel">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                    <div class="glass rounded-xl p-3 text-center hover:bg-white/[0.06] transition-colors cursor-pointer">
+                        <p class="text-sm font-medium">Google Scholar</p><p class="text-xs text-zinc-600 mt-1">Free, broad</p>
+                    </div>
+                    <div class="glass rounded-xl p-3 text-center hover:bg-white/[0.06] transition-colors cursor-pointer">
+                        <p class="text-sm font-medium">PubMed</p><p class="text-xs text-zinc-600 mt-1">Biomedical</p>
+                    </div>
+                    <div class="glass rounded-xl p-3 text-center hover:bg-white/[0.06] transition-colors cursor-pointer">
+                        <p class="text-sm font-medium">IEEE Xplore</p><p class="text-xs text-zinc-600 mt-1">Engineering</p>
+                    </div>
+                    <div class="glass rounded-xl p-3 text-center hover:bg-white/[0.06] transition-colors cursor-pointer">
+                        <p class="text-sm font-medium">JSTOR</p><p class="text-xs text-zinc-600 mt-1">Humanities</p>
+                    </div>
+                    <div class="glass rounded-xl p-3 text-center hover:bg-white/[0.06] transition-colors cursor-pointer">
+                        <p class="text-sm font-medium">arXiv</p><p class="text-xs text-zinc-600 mt-1">Preprints</p>
+                    </div>
+                    <div class="glass rounded-xl p-3 text-center hover:bg-white/[0.06] transition-colors cursor-pointer">
+                        <p class="text-sm font-medium">Scopus</p><p class="text-xs text-zinc-600 mt-1">Multidisciplinary</p>
+                    </div>
+                    <div class="glass rounded-xl p-3 text-center hover:bg-white/[0.06] transition-colors cursor-pointer">
+                        <p class="text-sm font-medium">Web of Science</p><p class="text-xs text-zinc-600 mt-1">Citation index</p>
+                    </div>
+                    <div class="glass rounded-xl p-3 text-center hover:bg-white/[0.06] transition-colors cursor-pointer">
+                        <p class="text-sm font-medium">Semantic Scholar</p><p class="text-xs text-zinc-600 mt-1">AI-powered</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 6: Introduction ==================== -->
+    <div class="slide" data-title="Introduction">
+        <div class="slide-inner w-full max-w-4xl mx-auto">
+            <span class="stagger text-xs font-medium uppercase tracking-widest text-emerald-500">Writing — Section 1</span>
+            <h2 class="stagger text-3xl font-medium tracking-tight mb-6 mt-2">Writing the Introduction</h2>
+            <div class="stagger grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="glass rounded-xl p-5">
+                    <h3 class="text-sm font-medium mb-4 flex items-center gap-2">
+                        <i data-lucide="funnel" class="w-4 h-4 text-emerald-400"></i> Funnel Approach
+                    </h3>
+                    <div class="space-y-3">
+                        <div class="flex items-start gap-3">
+                            <div class="w-full bg-zinc-800/60 rounded-lg p-3 border-l-2 border-zinc-600">
+                                <p class="text-xs text-zinc-400"><strong class="text-zinc-300">Broad context</strong> — Establish the general field and its importance</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <div class="w-[90%] bg-zinc-800/60 rounded-lg p-3 border-l-2 border-zinc-500">
+                                <p class="text-xs text-zinc-400"><strong class="text-zinc-300">Narrow down</strong> — Focus on specific area/subfield</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <div class="w-[75%] bg-zinc-800/60 rounded-lg p-3 border-l-2 border-zinc-400">
+                                <p class="text-xs text-zinc-400"><strong class="text-zinc-300">Gap identification</strong> — What's missing?</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <div class="w-[55%] bg-emerald-500/10 rounded-lg p-3 border-l-2 border-emerald-500">
+                                <p class="text-xs text-emerald-400"><strong>Your research</strong> — How you fill the gap</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass rounded-xl p-5">
+                    <h3 class="text-sm font-medium mb-4 flex items-center gap-2">
+                        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i> Key Elements
+                    </h3>
+                    <div class="space-y-2.5">
+                        <div class="flex items-start gap-2 text-xs text-zinc-400"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 flex-shrink-0 mt-0.5"></i> Hook the reader with significance</div>
+                        <div class="flex items-start gap-2 text-xs text-zinc-400"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 flex-shrink-0 mt-0.5"></i> Provide necessary background</div>
+                        <div class="flex items-start gap-2 text-xs text-zinc-400"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 flex-shrink-0 mt-0.5"></i> Identify the research gap</div>
+                        <div class="flex items-start gap-2 text-xs text-zinc-400"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 flex-shrink-0 mt-0.5"></i> State your research question(s)</div>
+                        <div class="flex items-start gap-2 text-xs text-zinc-400"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 flex-shrink-0 mt-0.5"></i> Briefly mention methodology</div>
+                        <div class="flex items-start gap-2 text-xs text-zinc-400"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 flex-shrink-0 mt-0.5"></i> Outline paper structure</div>
+                    </div>
+                    <div class="mt-4 p-3 rounded-lg bg-zinc-800/40 border border-zinc-700/50">
+                        <p class="text-xs text-zinc-500">⚠️ Avoid: Too much detail, excessive citations, or jumping straight into results.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 7: Methodology ==================== -->
+    <div class="slide" data-title="Methodology">
+        <div class="slide-inner w-full max-w-4xl mx-auto">
+            <span class="stagger text-xs font-medium uppercase tracking-widest text-emerald-500">Writing — Section 2</span>
+            <h2 class="stagger text-3xl font-medium tracking-tight mb-6 mt-2">Methodology</h2>
+            <div class="stagger glass rounded-xl p-5 mb-4">
+                <p class="text-sm text-zinc-400 leading-relaxed">The methodology section must be detailed enough that another researcher could <span class="text-emerald-400 font-medium">replicate your study</span>. It's the recipe of your research.</p>
+            </div>
+            <!-- Accordion -->
+            <div class="stagger space-y-2">
+                <div class="glass rounded-xl overflow-hidden">
+                    <button class="accordion-trigger w-full flex items-center justify-between p-4 text-left" onclick="toggleAccordion(this)">
+                        <span class="text-sm font-medium flex items-center gap-2"><i data-lucide="flask-conical" class="w-4 h-4 text-blue-400"></i> Research Design</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-zinc-500 transition-transform"></i>
+                    </button>
+                    <div class="accordion-content px-4 pb-4">
+                        <p class="text-xs text-zinc-500 leading-relaxed">Qualitative, quantitative, or mixed? Experimental, correlational, or descriptive? Justify your choice and explain why alternatives were not selected.</p>
+                    </div>
+                </div>
+                <div class="glass rounded-xl overflow-hidden">
+                    <button class="accordion-trigger w-full flex items-center justify-between p-4 text-left" onclick="toggleAccordion(this)">
+                        <span class="text-sm font-medium flex items-center gap-2"><i data-lucide="users" class="w-4 h-4 text-purple-400"></i> Participants / Sample</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-zinc-500 transition-transform"></i>
+                    </button>
+                    <div class="accordion-content px-4 pb-4">
+                        <p class="text-xs text-zinc-500 leading-relaxed">Who/what was studied? Sampling method, sample size, inclusion/exclusion criteria. Report demographics if human subjects.</p>
+                    </div>
+                </div>
+                <div class="glass rounded-xl overflow-hidden">
+                    <button class="accordion-trigger w-full flex items-center justify-between p-4 text-left" onclick="toggleAccordion(this)">
+                        <span class="text-sm font-medium flex items-center gap-2"><i data-lucide="wrench" class="w-4 h-4 text-orange-400"></i> Materials & Instruments</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-zinc-500 transition-transform"></i>
+                    </button>
+                    <div class="accordion-content px-4 pb-4">
+                        <p class="text-xs text-zinc-500 leading-relaxed">Equipment, software, surveys, questionnaires. Include version numbers, validation info, and reliability metrics (Cronbach's alpha, etc.).</p>
+                    </div>
+                </div>
+                <div class="glass rounded-xl overflow-hidden">
+                    <button class="accordion-trigger w-full flex items-center justify-between p-4 text-left" onclick="toggleAccordion(this)">
+                        <span class="text-sm font-medium flex items-center gap-2"><i data-lucide="list-ordered" class="w-4 h-4 text-emerald-400"></i> Procedure</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-zinc-500 transition-transform"></i>
+                    </button>
+                    <div class="accordion-content px-4 pb-4">
+                        <p class="text-xs text-zinc-500 leading-relaxed">Step-by-step of what was done. Chronological order. Include data collection methods, timing, and any interventions applied.</p>
+                    </div>
+                </div>
+                <div class="glass rounded-xl overflow-hidden">
+                    <button class="accordion-trigger w-full flex items-center justify-between p-4 text-left" onclick="toggleAccordion(this)">
+                        <span class="text-sm font-medium flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-4 h-4 text-red-400"></i> Data Analysis</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-zinc-500 transition-transform"></i>
+                    </button>
+                    <div class="accordion-content px-4 pb-4">
+                        <p class="text-xs text-zinc-500 leading-relaxed">Statistical tests used (t-test, ANOVA, regression) with justification. Significance level (α). Software used (SPSS, R, Python). How results were interpreted.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 8: Results & Discussion ==================== -->
+    <div class="slide" data-title="Results">
+        <div class="slide-inner w-full max-w-4xl mx-auto">
+            <span class="stagger text-xs font-medium uppercase tracking-widest text-emerald-500">Writing — Section 3 & 4</span>
+            <h2 class="stagger text-3xl font-medium tracking-tight mb-6 mt-2">Results & Discussion</h2>
+            <div class="stagger grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="glass rounded-xl p-5 border-t-2 border-t-blue-400/50">
+                    <h3 class="text-sm font-medium mb-3 flex items-center gap-2">
+                        <i data-lucide="bar-chart-2" class="w-4 h-4 text-blue-400"></i> Results
+                    </h3>
+                    <div class="space-y-2 text-xs text-zinc-500 leading-relaxed">
+                        <p>• Report findings <strong class="text-zinc-300">without interpretation</strong></p>
+                        <p>• Use tables & figures effectively</p>
+                        <p>• Report statistical significance precisely</p>
+                        <p>• Organize logically (not chronologically)</p>
+                        <p>• Use past tense for what you did/found</p>
+                    </div>
+                    <div class="mt-3 p-2.5 rounded-lg bg-zinc-800/40 text-xs text-zinc-600">
+                        📊 "Results showed a significant effect (F(2, 57) = 4.83, p = .011, η² = .15)"
+                    </div>
+                </div>
+                <div class="glass rounded-xl p-5 border-t-2 border-t-purple-400/50">
+                    <h3 class="text-sm font-medium mb-3 flex items-center gap-2">
+                        <i data-lucide="message-circle" class="w-4 h-4 text-purple-400"></i> Discussion
+                    </h3>
+                    <div class="space-y-2 text-xs text-zinc-500 leading-relaxed">
+                        <p>• <strong class="text-zinc-300">Interpret</strong> your results</p>
+                        <p>• Connect back to literature & hypotheses</p>
+                        <p>• Explain unexpected findings</p>
+                        <p>• Acknowledge limitations honestly</p>
+                        <p>• Suggest future research directions</p>
+                    </div>
+                    <div class="mt-3 p-2.5 rounded-lg bg-zinc-800/40 text-xs text-zinc-600">
+                        💬 "These findings support X's theory that... However, contrary to Y..."
+                    </div>
+                </div>
+            </div>
+            <div class="stagger mt-4 glass rounded-xl p-4 flex items-start gap-3">
+                <div class="w-8 h-8 rounded-lg bg-yellow-500/10 flex items-center justify-center flex-shrink-0">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 text-yellow-500"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-zinc-400"><strong class="text-yellow-400">Common mistake:</strong> Repeating results in the discussion. Instead, interpret and contextualize them. The discussion should answer <em>"So what?"</em></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 9: Citations ==================== -->
+    <div class="slide" data-title="Citations">
+        <div class="slide-inner w-full max-w-4xl mx-auto">
+            <span class="stagger text-xs font-medium uppercase tracking-widest text-emerald-500">Referencing</span>
+            <h2 class="stagger text-3xl font-medium tracking-tight mb-6 mt-2">Citations & References</h2>
+            
+            <!-- Style Selector -->
+            <div class="stagger flex gap-2 mb-4 flex-wrap">
+                <button class="tab-btn active text-xs px-3 py-1.5 rounded-lg border border-zinc-800 text-zinc-400 transition-all" onclick="switchTab(this, 'cite-apa')">APA 7th</button>
+                <button class="tab-btn text-xs px-3 py-1.5 rounded-lg border border-zinc-800 text-zinc-400 transition-all" onclick="switchTab(this, 'cite-mla')">MLA 9th</button>
+                <button class="tab-btn text-xs px-3 py-1.5 rounded-lg border border-zinc-800 text-zinc-400 transition-all" onclick="switchTab(this, 'cite-chicago')">Chicago</button>
+                <button class="tab-btn text-xs px-3 py-1.5 rounded-lg border border-zinc-800 text-zinc-400 transition-all" onclick="switchTab(this, 'cite-ieee')">IEEE</button>
+            </div>
+
+            <div id="cite-apa" class="tab-panel active">
+                <div class="glass rounded-xl p-5">
+                    <p class="text-xs text-zinc-500 mb-2">In-text:</p>
+                    <code class="text-xs text-emerald-400 bg-zinc-900 px-3 py-1.5 rounded block mb-3">(Smith & Jones, 2023, p. 42)</code>
+                    <p class="text-xs text-zinc-500 mb-2">Reference list:</p>
+                    <code class="text-xs text-zinc-300 bg-zinc-900 px-3 py-1.5 rounded block leading-relaxed">Smith, J. A., & Jones, B. C. (2023). Title of article. <em>Journal Name, 45</em>(3), 123–145. https://doi.org/xxxxx</code>
+                </div>
+            </div>
+            <div id="cite-mla" class="tab-panel">
+                <div class="glass rounded-xl p-5">
+                    <p class="text-xs text-zinc-500 mb-2">In-text:</p>
+                    <code class="text-xs text-emerald-400 bg-zinc-900 px-3 py-1.5 rounded block mb-3">(Smith and Jones 42)</code>
+                    <p class="text-xs text-zinc-500 mb-2">Works Cited:</p>
+                    <code class="text-xs text-zinc-300 bg-zinc-900 px-3 py-1.5 rounded block leading-relaxed">Smith, John A., and Bob C. Jones. "Title of Article." <em>Journal Name</em>, vol. 45, no. 3, 2023, pp. 123-145.</code>
+                </div>
+            </div>
+            <div id="cite-chicago" class="tab-panel">
+                <div class="glass rounded-xl p-5">
+                    <p class="text-xs text-zinc-500 mb-2">Footnote:</p>
+                    <code class="text-xs text-emerald-400 bg-zinc-900 px-3 py-1.5 rounded block mb-3">1. John A. Smith and Bob C. Jones, "Title of Article," <em>Journal Name</em> 45, no. 3 (2023): 123–145.</code>
+                    <p class="text-xs text-zinc-500 mb-2">Bibliography:</p>
+                    <code class="text-xs text-zinc-300 bg-zinc-900 px-3 py-1.5 rounded block leading-relaxed">Smith, John A., and Bob C. Jones. "Title of Article." <em>Journal Name</em> 45, no. 3 (2023): 123–145.</code>
+                </div>
+            </div>
+            <div id="cite-ieee" class="tab-panel">
+                <div class="glass rounded-xl p-5">
+                    <p class="text-xs text-zinc-500 mb-2">In-text:</p>
+                    <code class="text-xs text-emerald-400 bg-zinc-900 px-3 py-1.5 rounded block mb-3">[1]</code>
+                    <p class="text-xs text-zinc-500 mb-2">Reference list:</p>
+                    <code class="text-xs text-zinc-300 bg-zinc-900 px-3 py-1.5 rounded block leading-relaxed">[1] J. A. Smith and B. C. Jones, "Title of article," <em>J. Name</em>, vol. 45, no. 3, pp. 123–145, 2023.</code>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 10: Writing Tips ==================== -->
+    <div class="slide" data-title="Tips">
+        <div class="slide-inner w-full max-w-4xl mx-auto">
+            <span class="stagger text-xs font-medium uppercase tracking-widest text-emerald-500">Best Practices</span>
+            <h2 class="stagger text-3xl font-medium tracking-tight mb-6 mt-2">Writing Tips</h2>
+            <div class="stagger grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="glass rounded-xl p-4 flex items-start gap-3 group hover:bg-white/[0.06] transition-colors">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center flex-shrink-0"><i data-lucide="pencil" class="w-4 h-4 text-emerald-400"></i></div>
+                    <div><h4 class="text-sm font-medium mb-1">Write First, Edit Later</h4><p class="text-xs text-zinc-500 leading-relaxed">Don't perfectionism-block yourself. Get ideas down, then refine.</p></div>
+                </div>
+                <div class="glass rounded-xl p-4 flex items-start gap-3 group hover:bg-white/[0.06] transition-colors">
+                    <div class="w-8 h-8 rounded-lg bg-blue-400/10 flex items-center justify-center flex-shrink-0"><i data-lucide="target" class="w-4 h-4 text-blue-400"></i></div>
+                    <div><h4 class="text-sm font-medium mb-1">One Idea Per Paragraph</h4><p class="text-xs text-zinc-500 leading-relaxed">Start with a topic sentence, support with evidence, conclude.</p></div>
+                </div>
+                <div class="glass rounded-xl p-4 flex items-start gap-3 group hover:bg-white/[0.06] transition-colors">
+                    <div class="w-8 h-8 rounded-lg bg-purple-400/10 flex items-center justify-center flex-shrink-0"><i data-lucide="eye" class="w-4 h-4 text-purple-400"></i></div>
+                    <div><h4 class="text-sm font-medium mb-1">Be Clear, Not Clever</h4><p class="text-xs text-zinc-500 leading-relaxed">Academic writing should be precise, not convoluted. Simplicity wins.</p></div>
+                </div>
+                <div class="glass rounded-xl p-4 flex items-start gap-3 group hover:bg-white/[0.06] transition-colors">
+                    <div class="w-8 h-8 rounded-lg bg-orange-400/10 flex items-center justify-center flex-shrink-0"><i data-lucide="repeat" class="w-4 h-4 text-orange-400"></i></div>
+                    <div><h4 class="text-sm font-medium mb-1">Iterate, Iterate, Iterate</h4><p class="text-xs text-zinc-500 leading-relaxed">Good writing is rewriting. Expect 3-5+ drafts minimum.</p></div>
+                </div>
+                <div class="glass rounded-xl p-4 flex items-start gap-3 group hover:bg-white/[0.06] transition-colors">
+                    <div class="w-8 h-8 rounded-lg bg-red-400/10 flex items-center justify-center flex-shrink-0"><i data-lucide="scissors" class="w-4 h-4 text-red-400"></i></div>
+                    <div><h4 class="text-sm font-medium mb-1">Kill Your Darlings</h4><p class="text-xs text-zinc-500 leading-relaxed">Remove sentences that sound good but add no value. Be ruthless.</p></div>
+                </div>
+                <div class="glass rounded-xl p-4 flex items-start gap-3 group hover:bg-white/[0.06] transition-colors">
+                    <div class="w-8 h-8 rounded-lg bg-yellow-400/10 flex items-center justify-center flex-shrink-0"><i data-lucide="clock" class="w-4 h-4 text-yellow-400"></i></div>
+                    <div><h4 class="text-sm font-medium mb-1">Use Active Voice</h4><p class="text-xs text-zinc-500 leading-relaxed">"We analyzed the data" > "The data was analyzed by us"</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 11: Common Mistakes ==================== -->
+    <div class="slide" data-title="Mistakes">
+        <div class="slide-inner w-full max-w-4xl mx-auto">
+            <span class="stagger text-xs font-medium uppercase tracking-widest text-red-400">Pitfalls</span>
+            <h2 class="stagger text-3xl font-medium tracking-tight mb-6 mt-2">Common Mistakes to Avoid</h2>
+            <div class="stagger space-y-2">
+                <div class="glass rounded-xl p-4 flex items-start gap-3 hover:border-red-500/20 transition-colors">
+                    <span class="text-red-400 text-lg font-bold leading-none mt-0.5">✕</span>
+                    <div>
+                        <h4 class="text-sm font-medium text-red-300">Vague Research Question</h4>
+                        <p class="text-xs text-zinc-500 mt-1">If your question can't be answered with data, it's too broad. Narrow it down.</p>
+                    </div>
+                </div>
+                <div class="glass rounded-xl p-4 flex items-start gap-3 hover:border-red-500/20 transition-colors">
+                    <span class="text-red-400 text-lg font-bold leading-none mt-0.5">✕</span>
+                    <div>
+                        <h4 class="text-sm font-medium text-red-300">Confirmation Bias in Literature Review</h4>
+                        <p class="text-xs text-zinc-500 mt-1">Only citing studies that support your hypothesis undermines credibility.</p>
+                    </div>
+                </div>
+                <div class="glass rounded-xl p-4 flex items-start gap-3 hover:border-red-500/20 transition-colors">
+                    <span class="text-red-400 text-lg font-bold leading-none mt-0.5">✕</span>
+                    <div>
+                        <h4 class="text-sm font-medium text-red-300">Methodology Mismatch</h4>
+                        <p class="text-xs text-zinc-500 mt-1">Using qualitative methods for quantitative questions (or vice versa).</p>
+                    </div>
+                </div>
+                <div class="glass rounded-xl p-4 flex items-start gap-3 hover:border-red-500/20 transition-colors">
+                    <span class="text-red-400 text-lg font-bold leading-none mt-0.5">✕</span>
+                    <div>
+                        <h4 class="text-sm font-medium text-red-300">Ignoring Limitations</h4>
+                        <p class="text-xs text-zinc-500 mt-1">Every study has limitations. Not acknowledging them is a red flag for reviewers.</p>
+                    </div>
+                </div>
+                <div class="glass rounded-xl p-4 flex items-start gap-3 hover:border-red-500/20 transition-colors">
+                    <span class="text-red-400 text-lg font-bold leading-none mt-0.5">✕</span>
+                    <div>
+                        <h4 class="text-sm font-medium text-red-300">Plagiarism — Even Accidental</h4>
+                        <p class="text-xs text-zinc-500 mt-1">Always cite. Paraphrase properly. Use plagiarism checkers before submission.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 12: Tools ==================== -->
+    <div class="slide" data-title="Tools">
+        <div class="slide-inner w-full max-w-4xl mx-auto">
+            <span class="stagger text-xs font-medium uppercase tracking-widest text-emerald-500">Toolkit</span>
+            <h2 class="stagger text-3xl font-medium tracking-tight mb-6 mt-2">Tools & Resources</h2>
+            <div class="stagger grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                <div class="glass rounded-xl p-4 hover:bg-white/[0.06] transition-colors cursor-pointer group">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-8 h-8 rounded-lg bg-blue-400/10 flex items-center justify-center group-hover:scale-110 transition-transform"><i data-lucide="pen-tool" class="w-4 h-4 text-blue-400"></i></div>
+                        <h4 class="text-sm font-medium">Writing</h4>
+                    </div>
+                    <p class="text-xs text-zinc-500 leading-relaxed">Overleaf (LaTeX), Google Docs, Notion, Scrivener</p>
+                </div>
+                <div class="glass rounded-xl p-4 hover:bg-white/[0.06] transition-colors cursor-pointer group">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-400/10 flex items-center justify-center group-hover:scale-110 transition-transform"><i data-lucide="book-open" class="w-4 h-4 text-emerald-400"></i></div>
+                        <h4 class="text-sm font-medium">References</h4>
+                    </div>
+                    <p class="text-xs text-zinc-500 leading-relaxed">Zotero, Mendeley, Citavi, EndNote, BibTeX</p>
+                </div>
+                <div class="glass rounded-xl p-4 hover:bg-white/[0.06] transition-colors cursor-pointer group">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-8 h-8 rounded-lg bg-purple-400/10 flex items-center justify-center group-hover:scale-110 transition-transform"><i data-lucide="spell-check" class="w-4 h-4 text-purple-400"></i></div>
+                        <h4 class="text-sm font-medium">Grammar</h4>
+                    </div>
+                    <p class="text-xs text-zinc-500 leading-relaxed">Grammarly, ProWritingAid, LanguageTool, Hemingway</p>
+                </div>
+                <div class="glass rounded-xl p-4 hover:bg-white/[0.06] transition-colors cursor-pointer group">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-8 h-8 rounded-lg bg-orange-400/10 flex items-center justify-center group-hover:scale-110 transition-transform"><i data-lucide="bar-chart" class="w-4 h-4 text-orange-400"></i></div>
+                        <h4 class="text-sm font-medium">Analysis</h4>
+                    </div>
+                    <p class="text-xs text-zinc-500 leading-relaxed">R, Python, SPSS, Stata, JASP, Jamovi</p>
+                </div>
+                <div class="glass rounded-xl p-4 hover:bg-white/[0.06] transition-colors cursor-pointer group">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-8 h-8 rounded-lg bg-red-400/10 flex items-center justify-center group-hover:scale-110 transition-transform"><i data-lucide="shield-alert" class="w-4 h-4 text-red-400"></i></div>
+                        <h4 class="text-sm font-medium">Plagiarism Check</h4>
+                    </div>
+                    <p class="text-xs text-zinc-500 leading-relaxed">Turnitin, iThenticate, Copyscape, Grammarly</p>
+                </div>
+                <div class="glass rounded-xl p-4 hover:bg-white/[0.06] transition-colors cursor-pointer group">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-8 h-8 rounded-lg bg-yellow-400/10 flex items-center justify-center group-hover:scale-110 transition-transform"><i data-lucide="brain" class="w-4 h-4 text-yellow-400"></i></div>
+                        <h4 class="text-sm font-medium">AI Assist</h4>
+                    </div>
+                    <p class="text-xs text-zinc-500 leading-relaxed">ChatGPT (brainstorming), Elicit, Consensus, SciSpace</p>
+                </div>
+            </div>
+            <div class="stagger mt-4 p-3 rounded-lg bg-zinc-800/40 border border-zinc-700/50 text-xs text-zinc-500 flex items-start gap-2">
+                <i data-lucide="alert-circle" class="w-4 h-4 text-yellow-500 flex-shrink-0 mt-0.5"></i>
+                <span>Always check your institution's policy on AI tools. Most journals require disclosure of AI assistance.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 13: Pre-Submission Checklist ==================== -->
+    <div class="slide" data-title="Checklist">
+        <div class="slide-inner w-full max-w-4xl mx-auto">
+            <span class="stagger text-xs font-medium uppercase tracking-widest text-emerald-500">Quality Check</span>
+            <h2 class="stagger text-3xl font-medium tracking-tight mb-6 mt-2">Pre-Submission Checklist</h2>
+            <div class="stagger grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1">
+                <label class="check-item flex items-center gap-3 py-2.5 cursor-pointer group">
+                    <input type="checkbox" class="hidden peer" onchange="updateChecklistProgress()">
+                    <div class="check-box w-5 h-5 rounded border border-zinc-700 flex items-center justify-center flex-shrink-0 peer-checked:bg-emerald-500 peer-checked:border-emerald-500 transition-all">
+                        <i data-lucide="check" class="w-3 h-3 text-white opacity-0 peer-checked:opacity-100"></i>
+                    </div>
+                    <span class="text-sm text-zinc-400 group-hover:text-zinc-200 transition-colors">Title is concise & descriptive</span>
+                </label>
+                <label class="check-item flex items-center gap-3 py-2.5 cursor-pointer group">
+                    <input type="checkbox" class="hidden peer" onchange="updateChecklistProgress()">
+                    <div class="check-box w-5 h-5 rounded border border-zinc-700 flex items-center justify-center flex-shrink-0 peer-checked:bg-emerald-500 peer-checked:border-emerald-500 transition-all">
+                        <i data-lucide="check" class="w-3 h-3 text-white opacity-0 peer-checked:opacity-100"></i>
+                    </div>
+                    <span class="text-sm text-zinc-400 group-hover:text-zinc-200 transition-colors">Abstract covers all key elements</span>
+                </label>
+                <label class="check-item flex items-center gap-3 py-2.5 cursor-pointer group">
+                    <input type="checkbox" class="hidden peer" onchange="updateChecklistProgress()">
+                    <div class="check-box w-5 h-5 rounded border border-zinc-700 flex items-center justify-center flex-shrink-0 peer-checked:bg-emerald-500 peer-checked:border-emerald-500 transition-all">
+                        <i data-lucide="check" class="w-3 h-3 text-white opacity-0 peer-checked:opacity-100"></i>
+                    </div>
+                    <span class="text-sm text-zinc-400 group-hover:text-zinc-200 transition-colors">Keywords are relevant (3-8)</span>
+                </label>
+                <label class="check-item flex items-center gap-3 py-2.5 cursor-pointer group">
+                    <input type="checkbox" class="hidden peer" onchange="updateChecklistProgress()">
+                    <div class="check-box w-5 h-5 rounded border border-zinc-700 flex items-center justify-center flex-shrink-0 peer-checked:bg-emerald-500 peer-checked:border-emerald-500 transition-all">
+                        <i data-lucide="check" class="w-3 h-3 text-white opacity-0 peer-checked:opacity-100"></i>
+                    </div>
+                    <span class="text-sm text-zinc-400 group-hover:text-zinc-200 transition-colors">Research question is clearly stated</span>
+                </label>
+                <label class="check-item flex items-center gap-3 py-2.5 cursor-pointer group">
+                    <input type="checkbox" class="hidden peer" onchange="updateChecklistProgress()">
+                    <div class="check-box w-5 h-5 rounded border border-zinc-700 flex items-center justify-center flex-shrink-0 peer-checked:bg-emerald-500 peer-checked:border-emerald-500 transition-all">
+                        <i data-lucide="check" class="w-3 h-3 text-white opacity-0 peer-checked:opacity-100"></i>
+                    </div>
+                    <span class="text-sm text-zinc-400 group-hover:text-zinc-200 transition-colors">Literature review is comprehensive</span>
+                </label>
+                <label class="check-item flex items-center gap-3 py-2.5 cursor-pointer group">
+                    <input type="checkbox" class="hidden peer" onchange="updateChecklistProgress()">
+                    <div class="check-box w-5 h-5 rounded border border-zinc-700 flex items-center justify-center flex-shrink-0 peer-checked:bg-emerald-500 peer-checked:border-emerald-500 transition-all">
+                        <i data-lucide="check" class="w-3 h-3 text-white opacity-0 peer-checked:opacity-100"></i>
+                    </div>
+                    <span class="text-sm text-zinc-400 group-hover:text-zinc-200 transition-colors">Methods are replicable</span>
+                </label>
+                <label class="check-item flex items-center gap-3 py-2.5 cursor-pointer group">
+                    <input type="checkbox" class="hidden peer" onchange="updateChecklistProgress()">
+                    <div class="check-box w-5 h-5 rounded border border-zinc-700 flex items-center justify-center flex-shrink-0 peer-checked:bg-emerald-500 peer-checked:border-emerald-500 transition-all">
+                        <i data-lucide="check" class="w-3 h-3 text-white opacity-0 peer-checked:opacity-100"></i>
+                    </div>
+                    <span class="text-sm text-zinc-400 group-hover:text-zinc-200 transition-colors">All figures/tables have captions</span>
+                </label>
+                <label class="check-item flex items-center gap-3 py-2.5 cursor-pointer group">
+                    <input type="checkbox" class="hidden peer" onchange="updateChecklistProgress()">
+                    <div class="check-box w-5 h-5 rounded border border-zinc-700 flex items-center justify-center flex-shrink-0 peer-checked:bg-emerald-500 peer-checked:border-emerald-500 transition-all">
+                        <i data-lucide="check" class="w-3 h-3 text-white opacity-0 peer-checked:opacity-100"></i>
+                    </div>
+                    <span class="text-sm text-zinc-400 group-hover:text-zinc-200 transition-colors">All citations match references</span>
+                </label>
+                <label class="check-item flex items-center gap-3 py-2.5 cursor-pointer group">
+                    <input type="checkbox" class="hidden peer" onchange="updateChecklistProgress()">
+                    <div class="check-box w-5 h-5 rounded border border-zinc-700 flex items-center justify-center flex-shrink-0 peer-checked:bg-emerald-500 peer-checked:border-emerald-500 transition-all">
+                        <i data-lucide="check" class="w-3 h-3 text-white opacity-0 peer-checked:opacity-100"></i>
+                    </div>
+                    <span class="text-sm text-zinc-400 group-hover:text-zinc-200 transition-colors">Journal formatting guidelines met</span>
+                </label>
+                <label class="check-item flex items-center gap-3 py-2.5 cursor-pointer group">
+                    <input type="checkbox" class="hidden peer" onchange="updateChecklistProgress()">
+                    <div class="check-box w-5 h-5 rounded border border-zinc-700 flex items-center justify-center flex-shrink-0 peer-checked:bg-emerald-500 peer-checked:border-emerald-500 transition-all">
+                        <i data-lucide="check" class="w-3 h-3 text-white opacity-0 peer-checked:opacity-100"></i>
+                    </div>
+                    <span class="text-sm text-zinc-400 group-hover:text-zinc-200 transition-colors">Plagiarism check completed</span>
+                </label>
+            </div>
+            <div class="stagger mt-5 flex items-center gap-3">
+                <div class="flex-1 h-2 bg-zinc-800 rounded-full overflow-hidden">
+                    <div id="checklist-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <span id="checklist-count" class="text-xs text-zinc-500 font-mono w-12 text-right">0/10</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 14: Quiz ==================== -->
+    <div class="slide" data-title="Quiz">
+        <div class="slide-inner w-full max-w-4xl mx-auto">
+            <span class="stagger text-xs font-medium uppercase tracking-widest text-emerald-500">Test Yourself</span>
+            <h2 class="stagger text-3xl font-medium tracking-tight mb-6 mt-2">Quick Quiz</h2>
+            
+            <div id="quiz-container">
+                <div id="quiz-question" class="stagger glass rounded-xl p-5 mb-4">
+                    <p class="text-xs text-zinc-500 mb-1" id="quiz-progress">Question 1 of 3</p>
+                    <p class="text-sm font-medium" id="quiz-text">What does the "R" in IMRAD stand for?</p>
+                </div>
+                <div id="quiz-options" class="stagger space-y-2 mb-4">
+                    <div class="quiz-option glass rounded-xl p-3 text-sm text-zinc-400" data-correct="false" onclick="selectQuizOption(this)">Research</div>
+                    <div class="quiz-option glass rounded-xl p-3 text-sm text-zinc-400" data-correct="true" onclick="selectQuizOption(this)">Results</div>
+                    <div class="quiz-option glass rounded-xl p-3 text-sm text-zinc-400" data-correct="false" onclick="selectQuizOption(this)">Review</div>
+                    <div class="quiz-option glass rounded-xl p-3 text-sm text-zinc-400" data-correct="false" onclick="selectQuizOption(this)">Reference</div>
+                </div>
+                <div id="quiz-feedback" class="hidden glass rounded-xl p-4 mb-4">
+                    <p id="quiz-feedback-text" class="text-sm"></p>
+                </div>
+                <div class="stagger flex items-center gap-3">
+                    <button id="quiz-next" class="hidden px-5 py-2 bg-white text-zinc-900 rounded-lg text-sm font-medium hover:bg-zinc-200 transition-all" onclick="nextQuestion()">Next Question</button>
+                    <span id="quiz-score" class="text-xs text-zinc-600"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE 15: Thank You ==================== -->
+    <div class="slide" data-title="End">
+        <div class="slide-inner text-center max-w-3xl mx-auto">
+            <div class="stagger mb-6 float-anim">
+                <div class="w-16 h-16 rounded-2xl bg-emerald-500/10 flex items-center justify-center mx-auto">
+                    <i data-lucide="graduation-cap" class="w-8 h-8 text-emerald-400"></i>
+                </div>
+            </div>
+            <h2 class="stagger text-4xl md:text-5xl font-medium tracking-tighter mb-4">
+                Now go write something<br><span class="text-emerald-400">remarkable</span>.
+            </h2>
+            <p class="stagger text-zinc-500 text-base mb-8 leading-relaxed">
+                Remember: every published paper started as a blank page.<br>The key is to start.
+            </p>
+            <div class="stagger flex flex-wrap items-center justify-center gap-4">
+                <button onclick="goToSlide(0)" class="group inline-flex items-center gap-2 px-6 py-3 bg-white text-zinc-900 rounded-lg text-sm font-medium hover:bg-zinc-200 transition-all">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    Restart Deck
+                </button>
+                <button onclick="toggleOverview()" class="inline-flex items-center gap-2 px-6 py-3 border border-zinc-700 text-zinc-300 rounded-lg text-sm font-medium hover:bg-zinc-800/60 transition-all">
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                    Review Slides
+                </button>
+            </div>
+            <div class="stagger mt-10 flex items-center justify-center gap-6 text-xs text-zinc-600">
+                <span>Made with ♥ by mkhalis</span>
+                <a href="https://github.com/mkhalis85/mkhalis/tree/claude/research-paper-writing-kjv1ic/deck" target="_blank" class="flex items-center gap-1 hover:text-zinc-400 transition-colors">
+                    <i data-lucide="github" class="w-3 h-3"></i> Source
+                </a>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Controls -->
+<div id="controls" class="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between px-6 py-4">
+    <button onclick="prevSlide()" id="btn-prev" class="p-2.5 rounded-xl glass glass-hover text-zinc-400 hover:text-white transition-all" title="Previous (←)">
+        <i data-lucide="chevron-left" class="w-5 h-5"></i>
+    </button>
+    <div class="flex items-center gap-1.5" id="dot-nav"></div>
+    <button onclick="nextSlide()" id="btn-next" class="p-2.5 rounded-xl glass glass-hover text-zinc-400 hover:text-white transition-all" title="Next (→)">
+        <i data-lucide="chevron-right" class="w-5 h-5"></i>
+    </button>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast">
+    <div class="glass rounded-xl px-4 py-2.5 flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-text" class="text-xs text-zinc-300"></span>
+    </div>
+</div>
+
+<script>
+    // ===== SLIDE SYSTEM =====
+    let currentSlide = 0;
+    let isOverview = false;
+    const slides = document.querySelectorAll('.slide');
+    const totalSlides = slides.length;
+
+    function updateSlide() {
+        slides.forEach((s, i) => {
+            s.classList.remove('active', 'prev');
+            if (i === currentSlide) s.classList.add('active');
+            else if (i < currentSlide) s.classList.add('prev');
+        });
+        document.getElementById('progress-bar').style.width = `${((currentSlide + 1) / totalSlides) * 100}%`;
+        document.getElementById('slide-counter').textContent = `${String(currentSlide + 1).padStart(2, '0')} / ${String(totalSlides).padStart(2, '0')}`;
+        updateMinimap();
+        updateDotNav();
+    }
+
+    function nextSlide() {
+        if (isOverview) return;
+        if (currentSlide < totalSlides - 1) { currentSlide++; updateSlide(); }
+    }
+    function prevSlide() {
+        if (isOverview) return;
+        if (currentSlide > 0) { currentSlide--; updateSlide(); }
+    }
+    function goToSlide(i) {
+        if (isOverview) { exitOverview(); }
+        currentSlide = Math.max(0, Math.min(i, totalSlides - 1));
+        updateSlide();
+    }
+
+    // Keyboard
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); nextSlide(); }
+        if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); prevSlide(); }
+        if (e.key === 'o' || e.key === 'O') toggleOverview();
+        if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+        if (e.key === 'Escape' && isOverview) exitOverview();
+        if (e.key === '?') showToast('← → Navigate | O Overview | F Fullscreen | P Print');
+    });
+
+    // Touch swipe
+    let touchStartX = 0;
+    document.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; });
+    document.addEventListener('touchend', (e) => {
+        const diff = touchStartX - e.changedTouches[0].clientX;
+        if (Math.abs(diff) > 50) { diff > 0 ? nextSlide() : prevSlide(); }
+    });
+
+    // ===== MINIMAP =====
+    function buildMinimap() {
+        const mm = document.getElementById('minimap');
+        mm.innerHTML = '';
+        slides.forEach((s, i) => {
+            const dot = document.createElement('div');
+            dot.className = `minimap-dot ${i === currentSlide ? 'active' : ''}`;
+            dot.title = s.dataset.title || `Slide ${i + 1}`;
+            dot.onclick = () => goToSlide(i);
+            mm.appendChild(dot);
+        });
+    }
+    function updateMinimap() {
+        document.querySelectorAll('.minimap-dot').forEach((d, i) => {
+            d.classList.toggle('active', i === currentSlide);
+        });
+    }
+
+    // ===== DOT NAV =====
+    function buildDotNav() {
+        const dn = document.getElementById('dot-nav');
+        dn.innerHTML = '';
+        slides.forEach((s, i) => {
+            const dot = document.createElement('button');
+            dot.className = `w-2 h-2 rounded-full transition-all duration-300 ${i === currentSlide ? 'bg-emerald-500 w-6' : 'bg-zinc-700 hover:bg-zinc-500'}`;
+            dot.onclick = () => goToSlide(i);
+            dot.title = s.dataset.title || `Slide ${i + 1}`;
+            dn.appendChild(dot);
+        });
+    }
+    function updateDotNav() {
+        document.querySelectorAll('#dot-nav button').forEach((d, i) => {
+            if (i === currentSlide) { d.className = 'w-6 h-2 rounded-full bg-emerald-500 transition-all duration-300'; }
+            else { d.className = 'w-2 h-2 rounded-full bg-zinc-700 hover:bg-zinc-500 transition-all duration-300'; }
+        });
+    }
+
+    // ===== OVERVIEW =====
+    function toggleOverview() {
+        isOverview ? exitOverview() : enterOverview();
+    }
+    function enterOverview() {
+        isOverview = true;
+        document.getElementById('slides-container').classList.add('overview-mode');
+        document.getElementById('controls').style.display = 'none';
+        document.getElementById('minimap').style.display = 'none';
+        slides.forEach((s, i) => {
+            s.onclick = () => goToSlide(i);
+        });
+        showToast('Click a slide to jump to it • Press O or Esc to exit');
+    }
+    function exitOverview() {
+        isOverview = false;
+        document.getElementById('slides-container').classList.remove('overview-mode');
+        document.getElementById('controls').style.display = '';
+        document.getElementById('minimap').style.display = '';
+        slides.forEach(s => { s.onclick = null; });
+        updateSlide();
+    }
+
+    // ===== FULLSCREEN =====
+    function toggleFullscreen() {
+        if (!document.fullscreenElement) { document.documentElement.requestFullscreen(); }
+        else { document.exitFullscreen(); }
+    }
+
+    // ===== TABS =====
+    function switchTab(btn, panelId) {
+        const parent = btn.closest('.slide');
+        parent.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        parent.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(panelId).classList.add('active');
+    }
+
+    // ===== ACCORDION =====
+    function toggleAccordion(trigger) {
+        const content = trigger.nextElementSibling;
+        const icon = trigger.querySelector('[data-lucide="chevron-down"]');
+        const isOpen = content.classList.contains('open');
+        // Close all in same slide
+        trigger.closest('.slide').querySelectorAll('.accordion-content').forEach(c => c.classList.remove('open'));
+        trigger.closest('.slide').querySelectorAll('.accordion-trigger [data-lucide="chevron-down"]').forEach(i => i.style.transform = '');
+        if (!isOpen) {
+            content.classList.add('open');
+            if (icon) icon.style.transform = 'rotate(180deg)';
+        }
+    }
+
+    // ===== CHECKLIST =====
+    function updateChecklistProgress() {
+        // Re-render check icons after a tick
+        setTimeout(() => {
+            const checks = document.querySelectorAll('.check-item input');
+            const total = checks.length;
+            let checked = 0;
+            checks.forEach((c, i) => {
+                const box = c.nextElementSibling;
+                const icon = box.querySelector('[data-lucide="check"]');
+                if (c.checked) {
+                    checked++;
+                    box.style.background = '#10b981';
+                    box.style.borderColor = '#10b981';
+                    if (icon) icon.style.opacity = '1';
+                    c.closest('label').querySelector('span').style.textDecoration = 'line-through';
+                    c.closest('label').querySelector('span').style.color = '#52525b';
+                } else {
+                    box.style.background = '';
+                    box.style.borderColor = '';
+                    if (icon) icon.style.opacity = '0';
+                    c.closest('label').querySelector('span').style.textDecoration = '';
+                    c.closest('label').querySelector('span').style.color = '';
+                }
+            });
+            document.getElementById('checklist-bar').style.width = `${(checked / total) * 100}%`;
+            document.getElementById('checklist-count').textContent = `${checked}/${total}`;
+            if (checked === total) showToast('🎉 All checks passed! Ready to submit!');
+        }, 10);
+    }
+
+    // ===== QUIZ =====
+    const quizData = [
+        {
+            q: 'What does the "R" in IMRAD stand for?',
+            opts: ['Research', 'Results', 'Review', 'Reference'],
+            correct: 1,
+            explain: 'IMRAD = Introduction, Methods, Results, And Discussion. Results is the R.'
+        },
+        {
+            q: 'How many words should a typical abstract be?',
+            opts: ['~50 words', '~250 words', '~1000 words', '~5000 words'],
+            correct: 1,
+            explain: 'Most journals require 150-300 words for an abstract, with ~250 being the standard.'
+        },
+        {
+            q: 'Which evaluation framework helps assess source quality?',
+            opts: ['SMART', 'CRAAP', 'SWOT', 'OKR'],
+            correct: 1,
+            explain: 'CRAAP stands for Currency, Relevance, Authority, Accuracy, and Purpose.'
+        }
+    ];
+    let quizIndex = 0;
+    let quizScore = 0;
+
+    function renderQuiz() {
+        const q = quizData[quizIndex];
+        document.getElementById('quiz-progress').textContent = `Question ${quizIndex + 1} of ${quizData.length}`;
+        document.getElementById('quiz-text').textContent = q.q;
+        document.getElementById('quiz-feedback').classList.add('hidden');
+        document.getElementById('quiz-next').classList.add('hidden');
+        document.getElementById('quiz-score').textContent = quizIndex > 0 ? `Score: ${quizScore}/${quizIndex}` : '';
+        
+        const optContainer = document.getElementById('quiz-options');
+        optContainer.innerHTML = '';
+        q.opts.forEach((opt, i) => {
+            const div = document.createElement('div');
+            div.className = 'quiz-option glass rounded-xl p-3 text-sm text-zinc-400';
+            div.dataset.correct = i === q.correct;
+            div.textContent = opt;
+            div.onclick = () => selectQuizOption(div);
+            optContainer.appendChild(div);
+        });
+    }
+
+    function selectQuizOption(el) {
+        const options = el.parentElement.querySelectorAll('.quiz-option');
+        options.forEach(o => { o.classList.add('disabled'); });
+        
+        const fb = document.getElementById('quiz-feedback');
+        const fbText = document.getElementById('quiz-feedback-text');
+        fb.classList.remove('hidden');
+        
+        if (el.dataset.correct === 'true') {
+            el.classList.add('correct');
+            quizScore++;
+            fb.className = 'glass rounded-xl p-4 mb-4 border border-emerald-500/30';
+            fbText.className = 'text-sm text-emerald-400';
+            fbText.textContent = '✓ Correct! ' + quizData[quizIndex].explain;
+        } else {
+            el.classList.add('wrong');
+            options.forEach(o => { if (o.dataset.correct === 'true') o.classList.add('correct'); });
+            fb.className = 'glass rounded-xl p-4 mb-4 border border-red-500/30';
+            fbText.className = 'text-sm text-red-400';
+            fbText.textContent = '✗ Incorrect. ' + quizData[quizIndex].explain;
+        }
+        
+        document.getElementById('quiz-next').classList.remove('hidden');
+        document.getElementById('quiz-score').textContent = `Score: ${quizScore}/${quizData.length}`;
+    }
+
+    function nextQuestion() {
+        quizIndex++;
+        if (quizIndex < quizData.length) {
+            renderQuiz();
+        } else {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = `
+                <div class="glass rounded-xl p-8 text-center">
+                    <div class="w-16 h-16 rounded-2xl ${quizScore === quizData.length ? 'bg-emerald-500/10' : 'bg-yellow-500/10'} flex items-center justify-center mx-auto mb-4">
+                        <i data-lucide="${quizScore === quizData.length ? 'trophy' : 'bar-chart-2'}" class="w-8 h-8 ${quizScore === quizData.length ? 'text-emerald-400' : 'text-yellow-400'}"></i>
+                    </div>
+                    <h3 class="text-xl font-medium mb-2">${quizScore === quizData.length ? 'Perfect Score!' : 'Good Effort!'}</h3>
+                    <p class="text-2xl font-bold text-emerald-400 mb-2">${quizScore} / ${quizData.length}</p>
+                    <p class="text-xs text-zinc-500 mb-4">${quizScore === quizData.length ? 'You\'ve mastered the fundamentals!' : 'Review the slides and try again!'}</p>
+                    <button onclick="resetQuiz()" class="px-4 py-2 bg-white text-zinc-900 rounded-lg text-sm font-medium hover:bg-zinc-200 transition-all">Try Again</button>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+    }
+
+    function resetQuiz() {
+        quizIndex = 0; quizScore = 0;
+        const container = document.getElementById('quiz-container');
+        container.innerHTML = `
+            <div id="quiz-question" class="glass rounded-xl p-5 mb-4">
+                <p class="text-xs text-zinc-500 mb-1" id="quiz-progress">Question 1 of 3</p>
+                <p class="text-sm font-medium" id="quiz-text"></p>
+            </div>
+            <div id="quiz-options" class="space-y-2 mb-4"></div>
+            <div id="quiz-feedback" class="hidden glass rounded-xl p-4 mb-4">
+                <p id="quiz-feedback-text" class="text-sm"></p>
+            </div>
+            <div class="flex items-center gap-3">
+                <button id="quiz-next" class="hidden px-5 py-2 bg-white text-zinc-900 rounded-lg text-sm font-medium hover:bg-zinc-200 transition-all" onclick="nextQuestion()">Next Question</button>
+                <span id="quiz-score" class="text-xs text-zinc-600"></span>
+            </div>
+        `;
+        renderQuiz();
+    }
+
+    // ===== TOAST =====
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-text').textContent = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    // ===== INIT =====
+    buildMinimap();
+    buildDotNav();
+    renderQuiz();
+    lucide.createIcons();
+    updateSlide();
+</script>
+</body>
+</html>
